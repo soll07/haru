@@ -30,7 +30,7 @@ export default function App() {
   const [more, setMore] = useState(() => MORE.includes(location.hash.slice(1)))
   const go = (k) => { setPage(k); setModal(null) }
   useReminders(data)
-  useEffect(() => { document.documentElement.dataset.theme = data.settings.dark ? 'dark' : 'light' }, [data.settings.dark])
+  useEffect(() => { migrateLocalPhotos() }, [])
   const search = (v) => { setQuery(v); if (v && page !== 'cal' && page !== 'todo') setPage('todo') }
   return (
     <div className="shell">

@@ -41,7 +41,8 @@ src/
   store.js         데이터 저장소 (useStore) — Supabase에서 불러오고 0.8초 뒤 저장(upsert)
   supabase.js      Supabase 연결 (.env.local의 VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY)
   gate.jsx         로그인 여부에 따라 Login / App 전환
-  login.jsx        로그인·회원가입 화면
+  login.jsx        로그인·회원가입·"비밀번호를 잊으셨나요?" 화면
+  newpassword.jsx  비밀번호 재설정 링크로 돌아왔을 때 새 비밀번호 입력 화면
   data.js          분류·기분·컬렉션 단계 상수, 완료 이력 계산
   photos.js        사진(IndexedDB) 저장/불러오기
   notify.js        알림 (앱이 열려 있을 때만 동작)
@@ -50,6 +51,8 @@ src/
   pages/           페이지별 컴포넌트
 public/            manifest, 서비스워커, 아이콘
 tests/e2e.mjs      클릭 테스트 (아래 참고)
+wrangler.jsonc     Cloudflare 배포 설정 (dist 폴더를 올림, SPA 처리)
+.gitignore         .env*, node_modules, dist, 예시/ 는 GitHub에 올리지 않음
 예시/               참고 캡처 이미지
 ```
 
@@ -76,26 +79,35 @@ Supabase 테이블 `public.user_data(user_id uuid pk, data jsonb, updated_at)` �
    4. `store.js`를 Supabase 불러오기/저장으로 교체. `ready` 표시로 불러오기 전 빈 데이터가 서버를 덮어쓰지 않게 막음. 서버에 행이 없으면 예전 브라우저 기록으로 시작(= 기존 기록 가져오기)
    5. 두 브라우저(시크릿 창)에서 같은 계정으로 같은 데이터가 보이는 것 확인
    6. 설정 창에 로그아웃 버튼, 로그인 화면을 유리 카드 + 퐁이로 꾸미기
-10. **배포** — `npm run build`의 `dist/`를 Cloudflare Pages(직접 업로드)에 올림. 빌드에 `.env.local` 값이 들어간 것까지 확인.
+10. **배포(1차)** — `npm run build`의 `dist/`를 Cloudflare에 직접 업로드. 빌드에 `.env.local` 값이 들어간 것까지 확인.
+11. **비밀번호 재설정** — 로그인 화면의 "비밀번호를 잊으셨나요?"(`resetPasswordForEmail`) → 메일 링크 → `gate.jsx`가 `PASSWORD_RECOVERY`를 받아 `newpassword.jsx` 표시 → `updateUser({ password })`. Supabase Site URL / Redirect URLs(`http://localhost:*/**`, 배포 주소 `/**`) 등록. localhost에서 확인.
+12. **GitHub 자동 배포** — `.gitignore` 작성(`.env*` 제외 확인) → `git init` → GitHub 비공개 저장소 `haru` → Cloudflare가 저장소를 연결해 `git push`마다 자동 빌드·배포. 환경 변수 `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`를 Cloudflare에 입력, `wrangler.jsonc` 추가, Supabase에 새 주소 등록. 배포 주소에서 로그인 확인.
+
+### 배포 방법 (지금)
+```bash
+git add .
+git commit -m "무엇을 고쳤는지"
+git push        # 몇 분 뒤 자동 배포
+```
+Cloudflare 설정: Build command `npm run build`, Deploy command `npx wrangler deploy`, 환경 변수 2개(값은 `.env.local`에서 `=` 오른쪽만). 환경 변수를 바꾼 뒤에는 다시 배포해야 반영된다.
 
 ### 겪은 문제와 해결
 - 가입 버튼이 아무 반응이 없음 → `e.preventDefault()`를 `e.LoginDefault()`로 오타. 요청이 안 나가서 Network·Users 모두 비어 있었음.
 - `useRef is not defined` → `store.js`의 react import에 `useRef`가 빠짐.
-- 배포 주소에서 `invalid_credentials`(400) → 계정은 있으나(회원가입 시 `user_already_exists`) 비밀번호를 정확히 몰라서. 시크릿 창에서도 안 되어 확인. 해결책으로 비밀번호 재설정 기능을 만들기로 함.
+- 배포 주소에서 `invalid_credentials`(400) → 계정은 있으나(회원가입 시 `user_already_exists`) 비밀번호를 정확히 몰라서. 시크릿 창에서도 안 되어 확인. 비밀번호 재설정 기능을 만들어 해결.
+- `git push`에서 `Password authentication is not supported` → GitHub는 계정 비밀번호를 받지 않음. `brew install gh` + `gh auth login`(브라우저 로그인)으로 해결.
+- `git push`에서 `rejected (fetch first)` → GitHub에서 저장소를 만들 때 생긴 README 기록(파일 없음)이 있었음. `git pull --rebase origin main` 후 push.
+- Cloudflare 환경 변수 값에 `.env.local`이라는 파일 이름을 그대로 적음 → 파일 안의 `=` 오른쪽 값을 넣어야 함.
+- Cloudflare가 Workers 방식 화면(`npx wrangler deploy`)이라 `wrangler.jsonc`가 필요했음.
 - Windows/Mac 한글 입력 상태 주의: 영어 상태로 입력된 한글이 비밀번호로 들어갈 수 있음.
 
 ## 앞으로 할 일 (순서)
 
-1. **비밀번호 재설정** ← *다음에 할 일* (지금 배포 주소에서 로그인이 막혀 있음)
-   1. Supabase Authentication → URL Configuration: Site URL = 배포 주소, Redirect URLs = `http://localhost:*/**`, `https://<배포주소>/**`
-   2. `src/newpassword.jsx`(새 비밀번호 입력, `supabase.auth.updateUser`) 만들기
-   3. `gate.jsx`에서 `PASSWORD_RECOVERY` 이벤트를 받아 새 비밀번호 화면 보여 주기
-   4. `login.jsx`에 "비밀번호를 잊으셨나요?"(`resetPasswordForEmail`) 추가
-   5. `localhost`에서 확인 → `npm run build` → `dist` 다시 업로드 → `pages.dev`·휴대폰에서 로그인 확인
-2. **사진을 Supabase Storage로 이전** — 지금 사진은 기기별 IndexedDB라 다른 기기에서 안 보임.
-3. **DB B 단계 (잘 되면):** `todos, routines, memos, diary …` 테이블로 쪼개기. 충돌에 강해짐. 항목마다 `id`는 이미 있고, 변경 시각 `updatedAt`을 추가하면 좋음.
-4. **알림 (앱이 닫혀 있어도 받기)** — 웹 푸시. 푸시 구독을 DB에 저장하고, Supabase에서 정해진 시각에 푸시를 보냄. 아이폰은 홈 화면에 추가한 앱에서만 동작(iOS 16.4+).
-5. **(선택)** 첫걸음을 Claude API로 진짜 쪼개기, 기기 간 실시간 동기화, 앱스토어 앱(Capacitor).
+1. **사진을 Supabase Storage로 이전** ← *다음* — 지금 사진은 기기별 IndexedDB라 다른 기기에서 안 보임.
+2. **DB B 단계 (잘 되면):** `todos, routines, memos, diary …` 테이블로 쪼개기. 충돌에 강해짐. 항목마다 `id`는 이미 있고, 변경 시각 `updatedAt`을 추가하면 좋음.
+3. **알림 (앱이 닫혀 있어도 받기)** — 웹 푸시. 푸시 구독을 DB에 저장하고, Supabase에서 정해진 시각에 푸시를 보냄. 아이폰은 홈 화면에 추가한 앱에서만 동작(iOS 16.4+).
+4. **(선택)** 첫걸음을 Claude API로 진짜 쪼개기, 기기 간 실시간 동기화, 앱스토어 앱(Capacitor).
+5. 다른 사람에게 공개하기 전: Supabase **Confirm email** 켜기, DB 비밀번호 재설정 확인.
 
 ## 알려진 한계
 
@@ -103,7 +115,6 @@ Supabase 테이블 `public.user_data(user_id uuid pk, data jsonb, updated_at)` �
 - 저장은 변경 0.8초 뒤에 일어나서, 그 안에 탭을 닫으면 마지막 변경이 빠질 수 있다.
 - 두 기기를 동시에 열어 두면 나중에 저장한 쪽이 이긴다(마지막이 승리).
 - 같은 브라우저에서 다른 계정이 처음 로그인하면 예전 `haru:v1` 기록이 그 계정에 들어갈 수 있다.
-- 비밀번호 재설정 기능이 아직 없다.
 - Supabase **Confirm email**은 개발 편의상 꺼 둠. 다른 사람에게 공개하기 전에 켤 것.
 - 알림은 앱이 열려 있을 때만 온다.
 - `보관함`에는 비밀번호 같은 민감한 정보를 적지 않는다.

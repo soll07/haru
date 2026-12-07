@@ -249,3 +249,12 @@ input[type=checkbox]:checked:not(.sw input)::after{content:"✓";color:#fff;font
 .login .link{color:var(--primary);font-size:13px;padding:6px}
 .login .bad{font-size:13px}
 .login .desc{font-size:13px;color:var(--sub)}
+
+/* 저장 상태 표시 (사이드바 아래) */
+.sync{display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--mute);padding:4px 0 0}
+.sync .dot{background:#3ecf8e;margin-right:6px}
+.sync.saving .dot{background:#f5b942;animation:pulse 1s ease-in-out infinite}
+.sync.error{color:var(--bad);cursor:pointer}
+.sync.error .dot{background:var(--bad)}
+@keyframes pulse{50%{opacity:.35}}
+@media (max-width:900px){.sync .dot{margin-right:0}}

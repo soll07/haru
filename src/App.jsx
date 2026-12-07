@@ -22,7 +22,7 @@ const MORE = ['first', 'vault', 'drawer', 'shop', 'stats'] // 사이드바에서
 const SHEET = ['memo', ...MORE] // 모바일 하단 탭에 안 들어가는 항목
 
 export default function App() {
-  const [data, update, setData] = useStore()
+  const [data, update, setData, loading, sync, retry] = useStore()
   const [page, setPage] = useState(() => (NAV.some((n) => n[0] === location.hash.slice(1)) ? location.hash.slice(1) : 'cal'))
   const [sel, setSel] = useState(ymd())
   const [query, setQuery] = useState('')
@@ -47,6 +47,9 @@ export default function App() {
         <div className="side-foot">
           <button className="soft" onClick={() => setModal('backup')}>💾 <em>백업 · 복원</em></button>
           <button className="soft" onClick={() => setModal('settings')}>⚙️ <em>설정</em></button>
+          <div className={`sync ${sync}`} onClick={sync === 'error' ? retry : undefined} role="status">
+            <i className="dot" /><em>{{ saved: '서버와 맞춰졌어요', saving: '저장 중…', error: '저장 실패 · 눌러서 다시 시도' }[sync]}</em>
+          </div>
         </div>
       </aside>
       <main className="content">

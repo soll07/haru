@@ -1,0 +1,13 @@
+{
+  "name": "하루",
+  "short_name": "하루",
+  "description": "할 일, 루틴, 메모, 일기까지 하루를 한 곳에서",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#DDF1FC",
+  "theme_color": "#DDF1FC",
+  "lang": "ko",
+  "orientation": "portrait",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

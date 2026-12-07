@@ -1,0 +1,104 @@
+import { Fragment, useEffect, useRef, useState } from 'react'
+import { supabase } from './supabase.js'
+import { useStore } from './store.js'
+import { useReminders, askNotif, notifState } from './notify.js'
+import { allPhotos, putPhoto } from './photos.js'
+import { ymd } from './util.js'
+import Puff from './Puff.jsx'
+import { Modal } from './ui.jsx'
+import CalendarPage from './pages/Calendar.jsx'
+import Todos from './pages/Todos.jsx'
+import Routine from './pages/Routine.jsx'
+import Diary from './pages/Diary.jsx'
+import Memo from './pages/Memo.jsx'
+import Stats from './pages/Stats.jsx'
+import First from './pages/First.jsx'
+import Vault from './pages/Vault.jsx'
+import Drawer from './pages/Drawer.jsx'
+import Shop from './pages/Shop.jsx'
+
+const NAV = [['cal', '캘린더', '📅'], ['todo', '할 일 목록', '✅'], ['routine', '루틴', '🔁'], ['diary', '하루 일기', '📖'], ['memo', '생각 메모', '💭'], ['first', '첫걸음', '🚩'], ['vault', '보관함', '📦'], ['drawer', '조개 서랍', '🐚'], ['shop', '장보기', '🛒'], ['stats', '달성 기록', '🏆']]
+const MORE = ['first', 'vault', 'drawer', 'shop', 'stats'] // 사이드바에서 "더보기"로 접히는 항목
+const SHEET = ['memo', ...MORE] // 모바일 하단 탭에 안 들어가는 항목
+
+export default function App() {
+  const [data, update, setData] = useStore()
+  const [page, setPage] = useState(() => (NAV.some((n) => n[0] === location.hash.slice(1)) ? location.hash.slice(1) : 'cal'))
+  const [sel, setSel] = useState(ymd())
+  const [query, setQuery] = useState('')
+  const [modal, setModal] = useState(null)
+  const [more, setMore] = useState(() => MORE.includes(location.hash.slice(1)))
+  const go = (k) => { setPage(k); setModal(null) }
+  useReminders(data)
+  useEffect(() => { document.documentElement.dataset.theme = data.settings.dark ? 'dark' : 'light' }, [data.settings.dark])
+  const search = (v) => { setQuery(v); if (v && page !== 'cal' && page !== 'todo') setPage('todo') }
+  return (
+    <div className="shell">
+      <aside className="side glass">
+        <div className="logo"><Puff size={38} /><div><b>하루</b><small>All day, your day</small></div></div>
+        <div className="search"><span>🔍</span><input value={query} onChange={(e) => search(e.target.value)} placeholder="할 일 검색" /></div>
+        <nav>
+          {NAV.filter((n) => !MORE.includes(n[0]) || more).map(([k, n, e], i) => (
+            <Fragment key={k}><button className={`${page === k ? 'on' : ''} ${SHEET.includes(k) ? 'sheet-only' : ''}`} onClick={() => go(k)}><span>{e}</span><em>{n}</em>{k === 'memo' && data.memos.length > 0 && <i className="count">{data.memos.length}</i>}</button>
+            {k === 'memo' && <button className="morebtn" onClick={() => setMore(!more)}><em>{more ? '접기 ⌃' : '더보기 ⌄'}</em></button>}</Fragment>
+          ))}
+          <button className="sheetbtn" onClick={() => setModal('sheet')}><span>⋯</span><em>더보기</em></button>
+        </nav>
+        <div className="side-foot">
+          <button className="soft" onClick={() => setModal('backup')}>💾 <em>백업 · 복원</em></button>
+          <button className="soft" onClick={() => setModal('settings')}>⚙️ <em>설정</em></button>
+        </div>
+      </aside>
+      <main className="content">
+        {page === 'cal' && <CalendarPage data={data} update={update} sel={sel} setSel={setSel} query={query} />}
+        {page === 'todo' && <Todos data={data} update={update} query={query} />}
+        {page === 'routine' && <Routine data={data} update={update} />}
+        {page === 'diary' && <Diary data={data} update={update} />}
+        {page === 'memo' && <Memo data={data} update={update} />}
+        {page === 'first' && <First data={data} update={update} />}
+        {page === 'vault' && <Vault data={data} update={update} />}
+        {page === 'drawer' && <Drawer data={data} update={update} />}
+        {page === 'shop' && <Shop data={data} update={update} />}
+        {page === 'stats' && <Stats data={data} update={update} />}
+      </main>
+      {modal === 'sheet' && <Modal title="더보기" onClose={() => setModal(null)}><div className="sheet">{NAV.filter((n) => SHEET.includes(n[0])).map(([k, n, e]) => <button key={k} className={page === k ? 'on' : ''} onClick={() => go(k)}><span>{e}</span>{n}</button>)}</div></Modal>}
+      {modal === 'settings' && <Settings data={data} update={update} onClose={() => setModal(null)} />}
+      {modal === 'backup' && <Backup data={data} setData={setData} onClose={() => setModal(null)} />}
+    </div>
+  )
+}
+
+function Settings({ data, update, onClose }) {
+  const [n, setN] = useState(notifState())
+  return <Modal title="설정" onClose={onClose}>
+    <label className="setrow"><span>🌙 저녁 모드</span><span className="sw"><input type="checkbox" checked={data.settings.dark} onChange={() => update((d) => { d.settings.dark = !d.settings.dark; return d })} /><i /></span></label>
+    <button className='btn' onClick={() => supabase.auth.signOut()}>로그아웃</button>
+    <div className="setrow"><span>🔔 알림 <small className="muted">(앱이 열려 있을 때)</small></span>
+      {n === 'granted' ? <small>켜짐</small> : n === 'unsupported' ? <small>지원 안 함</small> : <button className="primary" onClick={async () => setN(await askNotif())}>켜기</button>}</div>
+  </Modal>
+}
+
+function Backup({ data, setData, onClose }) {
+  const ref = useRef(); const [msg, setMsg] = useState('')
+  const out = async () => {
+    const photos = await allPhotos()
+    const url = URL.createObjectURL(new Blob([JSON.stringify({ app: 'haru', data, photos })], { type: 'application/json' }))
+    Object.assign(document.createElement('a'), { href: url, download: `haru-backup-${ymd()}.json` }).click()
+    setMsg('저장했어요. 다운로드 폴더를 확인해 보세요.')
+  }
+  const inn = async (e) => {
+    const f = e.target.files[0]; if (!f) return
+    try {
+      const j = JSON.parse(await f.text()); if (j.app !== 'haru') throw 0
+      setData(j.data)
+      for (const [d, u] of Object.entries(j.photos || {})) await putPhoto(d, await (await fetch(u)).blob())
+      setMsg('복원했어요.')
+    } catch { setMsg('하루 백업 파일이 아니에요.') }
+  }
+  if (loading) return <div style={{ padding: 40 }}>불러오는 중…</div>
+  return <Modal title="백업 · 복원" onClose={onClose}>
+    <p className="muted">기록은 이 브라우저에만 저장돼요. 파일로 저장해 두면 기기를 옮기거나 브라우저를 지워도 되살릴 수 있어요. (사진 포함)</p>
+    <div className="inrow"><button className="primary" onClick={out}>파일로 저장</button><button className="soft" onClick={() => ref.current.click()}>파일에서 복원</button><input ref={ref} type="file" accept=".json" hidden onChange={inn} /></div>
+    {msg && <p>{msg}</p>}
+  </Modal>
+}

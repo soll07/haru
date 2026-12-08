@@ -185,8 +185,8 @@ input[type=checkbox]:checked:not(.sw input)::after{content:"✓";color:#fff;font
 .recent{display:grid;grid-template-columns:48px 1fr auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--hair)}.recent:last-child{border:0}.recent span{color:var(--ink);font-weight:600}
 
 /* 모달 */
-.modal-bg{position:fixed;inset:0;background:#10264a55;backdrop-filter:blur(4px);display:grid;place-items:center;z-index:50;padding:16px}
-.modal{width:min(420px,100%);background:var(--glass-hi);backdrop-filter:blur(24px);border:1px solid var(--stroke);border-radius:var(--r-lg);box-shadow:var(--shadow-up);padding:20px;display:flex;flex-direction:column;gap:14px;color:var(--text)}
+.modal-bg{position:fixed;inset:0;background:#10264a55;backdrop-filter:blur(4px);display:grid;place-items:center;z-index:50;padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))}
+.modal{width:min(420px,100%);background:var(--glass-hi);backdrop-filter:blur(24px);border:1px solid var(--stroke);border-radius:var(--r-lg);box-shadow:var(--shadow-up);padding:20px;display:flex;flex-direction:column;gap:14px;color:var(--text);max-height:100%;overflow-y:auto}
 [data-theme=dark] .modal{background:#14284f}
 .modal-head{display:flex;justify-content:space-between;align-items:center}.modal-head b{font-size:18px;color:var(--ink)}
 .setrow{display:flex;justify-content:space-between;align-items:center;padding:6px 2px;color:var(--ink);font-weight:600}.setrow .sw{background:none;border:0;padding:0}
@@ -281,3 +281,5 @@ input[type=checkbox]:checked:not(.sw input)::after{content:"✓";color:#fff;font
 .timef span{font-size:14px}.timef input{flex:1;min-width:0;border:0;background:transparent;box-shadow:none;padding:10px 0;font-size:14px}
 .timef:focus-within{border-color:var(--sky-main);box-shadow:0 0 0 3px #4aa3e033}
 .add-row .primary{flex:none;padding:11px 20px}
+
+.btn.logout{margin-top:8px;padding:11px 14px;border-radius:var(--pill);background:var(--glass-hi);border:1px solid var(--stroke);color:var(--ink);font-weight:600;width:100%}

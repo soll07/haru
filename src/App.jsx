@@ -92,11 +92,11 @@ function Settings({ data, update, onClose }) {
   const togglePush = async () => { setBusy(true); try { if (push) { await disablePush(); setPush(false) } else { setPush(await enablePush()); setN(notifState()) } } finally { setBusy(false) } }
   return <Modal title="설정" onClose={onClose}>
     <label className="setrow"><span>🌙 저녁 모드</span><span className="sw"><input type="checkbox" checked={data.settings.dark} onChange={() => update((d) => { d.settings.dark = !d.settings.dark; return d })} /><i /></span></label>
-    <button className='btn' onClick={() => supabase.auth.signOut()}>로그아웃</button>
-    <div className="setrow"><span>🔔 알림 <small className="muted">(앱이 열려 있을 때)</small></span>
-      {n === 'granted' ? <small>켜짐</small> : n === 'unsupported' ? <small>지원 안 함</small> : <button className="primary" onClick={async () => setN(await askNotif())}>켜기</button>}</div>
+    {!pushSupported() && <div className="setrow"><span>🔔 알림 <small className="muted">(앱이 열려 있을 때)</small></span>
+      {n === 'granted' ? <small>켜짐</small> : n === 'unsupported' ? <small>지원 안 함</small> : <button className="primary" onClick={async () => setN(await askNotif())}>켜기</button>}</div>}
     {pushSupported() && <div className="setrow"><span>📲 푸시 알림 <small className="muted">(앱이 닫혀 있어도)</small></span>
       <button className={push ? 'soft' : 'primary'} disabled={busy || push === null} onClick={togglePush}>{push ? '끄기' : '켜기'}</button></div>}
+    <button className="btn logout" onClick={() => supabase.auth.signOut()}>로그아웃</button>
   </Modal>
 }
 

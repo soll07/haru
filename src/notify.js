@@ -6,7 +6,7 @@ export const askNotif = () => ('Notification' in window ? Notification.requestPe
 
 async function show(title, body) {
   const reg = await navigator.serviceWorker?.getRegistration()
-  if (reg) reg.showNotification(title, { body, icon: './icon.svg' })
+  if (reg) reg.showNotification(title, { body, icon: './icon-192.png' })
   else new Notification(title, { body })
 }
 

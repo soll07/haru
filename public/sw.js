@@ -9,5 +9,5 @@ self.addEventListener('notificationclick', (e) => {
 self.addEventListener('push', (e) => {
   let d = {}
   try { d = e.data ? e.data.json() : {} } catch { d = { body: e.data && e.data.text() } }
-  e.waitUntil(self.registration.showNotification(d.title || '하루', { body: d.body || '', icon: './icon.svg' }))
+  e.waitUntil(self.registration.showNotification(d.title || '하루', { body: d.body || '', icon: './icon-192.png' }))
 })

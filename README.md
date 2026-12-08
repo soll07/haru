@@ -55,9 +55,11 @@ src/
   supabase.js      Supabase 연결
   photos.js        사진 저장/불러오기 (Storage + 기기 캐시)
   data.js          분류·기분·컬렉션 상수
-  notify.js        알림 (앱이 열려 있을 때만)
+  notify.js        앱 안 알림 (푸시를 켜지 않은 기기, 앱이 열려 있을 때만)
+  push.js          웹 푸시 구독 켜기/끄기
   pages/           페이지별 컴포넌트
 public/            manifest, 서비스워커, 아이콘
+supabase/          push_subs.sql, Edge Function send-reminders (매 분 호출)
 tests/e2e.mjs      클릭 테스트
 wrangler.jsonc     Cloudflare 배포 설정
 ```

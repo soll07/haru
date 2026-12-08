@@ -15,10 +15,10 @@ import Stats from './pages/Stats.jsx'
 import First from './pages/First.jsx'
 import Vault from './pages/Vault.jsx'
 import Drawer from './pages/Drawer.jsx'
-import Shop from './pages/Shop.jsx'
+import Ledger from './pages/Ledger.jsx'
 
-const NAV = [['cal', '캘린더', '📅'], ['todo', '할 일 목록', '✅'], ['routine', '루틴', '🔁'], ['diary', '하루 일기', '📖'], ['memo', '생각 메모', '💭'], ['first', '첫걸음', '🚩'], ['vault', '보관함', '📦'], ['drawer', '조개 서랍', '🐚'], ['shop', '장보기', '🛒'], ['stats', '달성 기록', '🏆']]
-const MORE = ['first', 'vault', 'drawer', 'shop', 'stats'] // 사이드바에서 "더보기"로 접히는 항목
+const NAV = [['cal', '캘린더', '📅'], ['todo', '할 일 목록', '✅'], ['routine', '루틴', '🔁'], ['diary', '하루 일기', '📖'], ['memo', '거품 메모', '💭'], ['first', '한 걸음', '🚩'], ['vault', '보관함', '📦'], ['drawer', '조개 서랍', '🐚'], ['ledger', '가계부', '💰'], ['stats', '달성 기록', '🏆']]
+const MORE = ['first', 'vault', 'drawer', 'ledger', 'stats'] // 사이드바에서 "더보기"로 접히는 항목
 const SHEET = ['memo', ...MORE] // 모바일 하단 탭에 안 들어가는 항목
 
 export default function App() {
@@ -68,7 +68,7 @@ export default function App() {
         {page === 'first' && <First data={data} update={update} />}
         {page === 'vault' && <Vault data={data} update={update} />}
         {page === 'drawer' && <Drawer data={data} update={update} />}
-        {page === 'shop' && <Shop data={data} update={update} />}
+        {page === 'ledger' && <Ledger data={data} update={update} />}
         {page === 'stats' && <Stats data={data} update={update} />}
       </main>
       {modal === 'sheet' && <Modal title="더보기" onClose={() => setModal(null)}><div className="sheet">{NAV.filter((n) => SHEET.includes(n[0])).map(([k, n, e]) => <button key={k} className={page === k ? 'on' : ''} onClick={() => go(k)}><span>{e}</span>{n}</button>)}</div></Modal>}

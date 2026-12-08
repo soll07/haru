@@ -27,7 +27,7 @@ export default function First({ data, update, sel }) {
     setAdded(true)
   }
   return (<>
-    <Hero tint="pink" title="첫걸음" desc="막막한 일을 적어보세요. 작게 쪼개 드려요." v={1} />
+    <Hero tint="pink" title="한 걸음" desc="막막한 일을 적어보세요. 작게 쪼개 드려요." v={1} />
     <section className="glass card">
       <form className="inrow" onSubmit={(e) => { e.preventDefault(); run() }}>
         <input value={text} onChange={(e) => setText(e.target.value)} placeholder="예: 방 정리, 서류 작성..." /><button className="primary">쪼개기</button>

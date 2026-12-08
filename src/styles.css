@@ -258,3 +258,13 @@ input[type=checkbox]:checked:not(.sw input)::after{content:"✓";color:#fff;font
 .sync.error .dot{background:var(--bad)}
 @keyframes pulse{50%{opacity:.35}}
 @media (max-width:900px){.sync .dot{margin-right:0}}
+
+/* 가계부 */
+.lg-month{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:12px;color:var(--ink)}
+.lg-sum{display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:center;color:var(--sub);font-size:13.5px;margin-bottom:14px}.lg-sum b{color:var(--ink);margin-left:4px}.lg-sum .neg{color:#d9506b}
+.lg-bars{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
+.lg-bar{display:grid;grid-template-columns:84px 1fr 90px;align-items:center;gap:10px;font-size:13px;color:var(--sub)}
+.lg-bar i{display:block;height:10px;border-radius:99px;background:var(--glass-hi);overflow:hidden}.lg-bar u{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#ffb3d1,#c9b3f5);text-decoration:none}
+.lg-bar em{font-style:normal;text-align:right;color:var(--ink)}
+.lg-day{margin:14px 4px 6px;font-size:12.5px;font-weight:700;color:var(--mute)}
+.lg-out{font-weight:700;color:var(--ink)}.lg-in{font-weight:700;color:#2f9e6e}

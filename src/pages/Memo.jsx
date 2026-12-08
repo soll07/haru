@@ -15,7 +15,7 @@ export default function Memo({ data, update }) {
   }
   const fmt = (t) => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` }
   return (<>
-    <Hero tint="lav" title="생각 메모" desc={'떠오른 건 일단 던져 두세요.\n바닷속에 떠다니다가, 필요할 때 건져요.\n두 번 누르면 톡! 터져서 사라져요.'} chips={[[data.memos.length, '떠다니는 생각'], [data.popped || 0, '정리함']]} v={3} />
+    <Hero tint="lav" title="거품 메모" desc={'떠오른 건 일단 던져 두세요.\n바닷속에 떠다니다가, 필요할 때 건져요.\n두 번 누르면 톡! 터져서 사라져요.'} chips={[[data.memos.length, '떠다니는 생각'], [data.popped || 0, '정리함']]} v={3} />
     <form className="glass addbar" onSubmit={add}><input value={text} onChange={(e) => setText(e.target.value)} placeholder="떠오른 걸 바로 적기" /><button className="primary">던지기</button></form>
     <div className="sea">
       {data.memos.map((m) => { const h = hash(m.id); const size = 96 + (h % 40)

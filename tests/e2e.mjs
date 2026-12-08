@@ -63,14 +63,14 @@ await step('일기: 기분/에너지/수면/메모/사진', async () => {
   await page.waitForSelector('.photo img', { timeout: 5000 }); ok('사진 업로드 → 미리보기', true)
   await page.reload(); await nav('하루 일기'); await page.waitForSelector('.photo img', { timeout: 5000 }); ok('새로고침 후 사진 유지(IndexedDB)', true)
 })
-await step('생각 메모: 던지기/두 번 눌러 터뜨리기', async () => {
-  await nav('생각 메모'); await type('떠오른 걸', '포트폴리오 다듬기'); await page.keyboard.press('Enter'); await sleep(200)
+await step('거품 메모: 던지기/두 번 눌러 터뜨리기', async () => {
+  await nav('거품 메모'); await type('떠오른 걸', '포트폴리오 다듬기'); await page.keyboard.press('Enter'); await sleep(200)
   ok('메모 추가', (await data()).memos.length === 1)
   const b = await page.$('.bubble'); await b.click(); await b.click(); await sleep(900)
   const d = await data(); ok('두 번 클릭 → 삭제 & 정리함 +1', d.memos.length === 0 && d.popped === 1, JSON.stringify({ m: d.memos.length, p: d.popped }))
 })
-await step('첫걸음: 쪼개기 → 오늘 할 일 추가', async () => {
-  await nav('더보기').catch(() => {}); await nav('첫걸음'); const before = (await data()).todos.length
+await step('한 걸음: 쪼개기 → 오늘 할 일 추가', async () => {
+  await nav('더보기').catch(() => {}); await nav('한 걸음'); const before = (await data()).todos.length
   await type('방 정리', '방 정리'); await page.keyboard.press('Enter'); await sleep(200)
   ok('규칙 단계 5개 생성', (await page.$$eval('.steps li', (e) => e.length)) === 5)
   await page.$eval('.steps li input', (e) => e.click()); await clickText('.steps .primary', '오늘 할 일로 추가'); await sleep(200)
@@ -89,11 +89,10 @@ await step('조개 서랍: 넣기/고정/삭제', async () => {
   await page.$eval('.note-head .x', (e) => e.click()); await sleep(100); ok('고정 토글', (await data()).drawer[0].pinned === true)
   await page.$$eval('.note-head .x', (e) => e[1].click()); await sleep(100); ok('서랍 삭제', (await data()).drawer.length === 0)
 })
-await step('장보기: 담기/구매/산 기록/다시 담기', async () => {
-  await nav('장보기'); await type('살 것', '고양이 모래'); await page.keyboard.press('Enter'); await sleep(200)
-  ok('장보기 담기', (await data()).shop.length === 1)
-  await page.$eval('.trow input[type=checkbox]', (e) => e.click()); await sleep(150); ok('체크 → 산 기록', (await data()).shop[0].bought === true)
-  await clickText('.pillbtn', '산 기록'); await sleep(100); await clickText('.soft.sm', '다시 담기'); await sleep(150); ok('다시 담기', (await data()).shop[0].bought === false)
+await step('가계부: 지출 기록/삭제', async () => {
+  await nav('가계부'); await type('금액', '12000'); await page.keyboard.press('Enter'); await sleep(200)
+  ok('지출 기록', (await data()).ledger.length === 1 && (await data()).ledger[0].amt === 12000 && (await data()).ledger[0].type === 'out')
+  await page.$eval('.trow .x', (e) => e.click()); await sleep(150); ok('지출 삭제', (await data()).ledger.length === 0)
 })
 await step('달성 기록', async () => { await nav('달성 기록'); ok('페이지 렌더(컬렉션 7칸)', (await page.$$eval('.coll > div', (e) => e.length)) === 7) })
 await step('설정: 저녁 모드 / 백업 모달', async () => {
@@ -109,7 +108,7 @@ const m = await browser.newPage(); await m.setViewport({ width: 390, height: 844
 await m.goto(URL); await sleep(500)
 await step('모바일', async () => {
   ok('모바일: ⋯더보기 탭 보임', await m.$eval('.sheetbtn', (e) => getComputedStyle(e).display !== 'none'))
-  for (const p of ['#cal', '#todo', '#routine', '#diary', '#memo', '#first', '#vault', '#drawer', '#shop', '#stats']) {
+  for (const p of ['#cal', '#todo', '#routine', '#diary', '#memo', '#first', '#vault', '#drawer', '#ledger', '#stats']) {
     await m.goto(URL + p); await m.reload(); await sleep(250)
     const ov = await m.evaluate(() => document.documentElement.scrollWidth - innerWidth)
     ok(`모바일 ${p} 가로 넘침 없음`, ov <= 1, `overflow ${ov}px`)

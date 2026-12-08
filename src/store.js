@@ -4,7 +4,7 @@ import { DEFAULT_GROUPS } from './data.js'
 
 const OLD_KEY = 'haru:v1' // 예전에 브라우저에 저장하던 키 (처음 한 번 가져오기용)
 
-const base = () => ({ todos: [], routines: [], groups: DEFAULT_GROUPS, memos: [], diary: {}, shop: [], vault: [], drawer: [], popped: 0, settings: { dark: false } })
+const base = () => ({ todos: [], routines: [], groups: DEFAULT_GROUPS, memos: [], diary: {}, shop: [], ledger: [], vault: [], drawer: [], popped: 0, settings: { dark: false } })
 const EMPTY = base() // 불러오는 동안 임시로 보여 줄 빈 데이터
 
 // 저장된 데이터에 빠진 항목을 채워 줘요

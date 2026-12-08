@@ -41,6 +41,11 @@ export default function App() {
   }, [data.settings.dark, loading])
   const search = (v) => { setQuery(v); if (v && page !== 'cal' && page !== 'todo') go('todo') }
   if (loading) return <div style={{ padding: 40 }}>불러오는 중…</div>
+  const syncEl = (
+    <div className={`sync ${sync}`} onClick={sync === 'error' ? retry : undefined} role="status">
+            <i className="dot" /><em>{{ saved: '서버와 맞춰졌어요', saving: '저장 중…', error: '저장 실패 · 눌러서 다시 시도' }[sync]}</em>
+          </div>
+  )
   return (
     <div className="shell">
       <aside className="side glass">
@@ -56,12 +61,11 @@ export default function App() {
         <div className="side-foot">
           <button className="soft" onClick={() => setModal('backup')}>💾 <em>백업 · 복원</em></button>
           <button className="soft" onClick={() => setModal('settings')}>⚙️ <em>설정</em></button>
-          <div className={`sync ${sync}`} onClick={sync === 'error' ? retry : undefined} role="status">
-            <i className="dot" /><em>{{ saved: '서버와 맞춰졌어요', saving: '저장 중…', error: '저장 실패 · 눌러서 다시 시도' }[sync]}</em>
-          </div>
+          {syncEl}
         </div>
       </aside>
       <main className="content">
+        <div className="topbar">{syncEl}<button className="soft" onClick={() => setModal('settings')} aria-label="설정">⚙️</button></div>
         {page === 'cal' && <CalendarPage data={data} update={update} sel={sel} setSel={setSel} query={query} />}
         {page === 'todo' && <Todos data={data} update={update} query={query} />}
         {page === 'routine' && <Routine data={data} update={update} />}

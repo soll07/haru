@@ -47,7 +47,7 @@ export default function CalendarPage({ data, update, sel, setSel, query }) {
   return (<>
     <div className="greet"><h2>{greeting()}</h2><span className="muted">{label(today)}</span><span className="clock">{hm(now)}</span></div>
     <div className="stats glass">
-      <div className="ring"><i style={{ '--p': total ? done / total : 0 }} /><b>{done}/{total}</b></div>
+      <div className="ring"><svg viewBox="0 0 44 44" aria-hidden="true"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#6cc0f2" /><stop offset="1" stopColor="#cbb8f3" /></linearGradient></defs><circle className="rbg" cx="22" cy="22" r="18" /><circle className="rfg" cx="22" cy="22" r="18" pathLength="100" strokeDasharray={`${total ? Math.round((done / total) * 100) : 0} 100`} style={{ opacity: done ? 1 : 0 }} /></svg><b>{done}/{total}</b></div>
       <div className="stat"><small>오늘의 할 일</small><b>{total - done > 0 ? `${total - done}개 남았어요` : total ? '모두 끝냈어요 🎉' : '여유로운 날'}</b></div>
       <div className="stat"><small>이어온 날</small><b>{streak ? `${streak}일` : '새 시작'}</b></div>
       <div className="stat"><small>이번 주 완료</small><b>{weekDone}개</b></div>
@@ -107,7 +107,11 @@ function DayPanel({ data, update, date, setDate, routinesOn }) {
         {!todos.length && !routines.length && <p className="muted empty-note">비어 있어요. 아래에서 추가해 보세요.</p>}
       </ul>
       <form className="panel-add" onSubmit={add}>
-        <div className="inrow"><input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="할 일 추가하기 (예: 15:00 병원)" /><input type="time" className="tm" value={time} onChange={(e) => setTime(e.target.value)} aria-label="시간" /><button className="primary">+ 추가</button></div>
+        <input className="add-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="할 일 추가하기 (예: 15:00 병원)" />
+        <div className="add-row">
+          <label className="timef"><span>⏰</span><input type="time" value={time} onChange={(e) => setTime(e.target.value)} aria-label="시간 (선택)" /></label>
+          <button className="primary">+ 추가</button>
+        </div>
         <div className="cats">분류{CATS.map((c) => <button type="button" key={c.k} className={cat === c.k ? 'on' : ''} onClick={() => setCat(c.k)}><Dot c={c.c} />{c.k}</button>)}</div>
       </form>
     </aside>

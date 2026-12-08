@@ -28,10 +28,17 @@ export default function App() {
   const [query, setQuery] = useState('')
   const [modal, setModal] = useState(null)
   const [more, setMore] = useState(() => MORE.includes(location.hash.slice(1)))
-  const go = (k) => { setPage(k); setModal(null) }
+  const go = (k) => { setPage(k); setModal(null); history.replaceState(null, '', '#' + k) }
   useReminders(data)
   useEffect(() => { migrateLocalPhotos() }, [])
-  const search = (v) => { setQuery(v); if (v && page !== 'cal' && page !== 'todo') setPage('todo') }
+  // 저녁 모드 적용 + 마지막 선택을 기기에 기억 (로그인 화면이 같은 테마로 뜨게). 불러오는 중에는 건드리지 않음
+  useEffect(() => {
+    if (loading) return
+    const t = data.settings.dark ? 'dark' : 'light'
+    document.documentElement.dataset.theme = t
+    localStorage.setItem('haru:theme', t)
+  }, [data.settings.dark, loading])
+  const search = (v) => { setQuery(v); if (v && page !== 'cal' && page !== 'todo') go('todo') }
   return (
     <div className="shell">
       <aside className="side glass">

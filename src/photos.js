@@ -27,11 +27,29 @@ const path = (u, date) => `${u}/${date}.jpg`
 const upload = (u, date, blob) =>
   bucket().upload(path(u, date), blob, { upsert: true, contentType: 'image/jpeg' })
 
+// 서버에 사진이 있는 날짜 목록. 날짜마다 "있어요?" 하고 묻는 대신 목록을 한 번 가져와 기억해 둔다.
+// (다른 기기에서 올린 사진도 보이도록 30초가 지나면 다시 가져온다)
+let remote = null // { uid, dates: Set, at }
+const remoteDates = async (u) => {
+  if (remote && remote.uid === u && Date.now() - remote.at < 30000) return remote.dates
+  const dates = new Set()
+  for (let offset = 0; ; offset += 1000) {
+    const { data, error } = await bucket().list(u, { limit: 1000, offset })
+    if (error) return null // 목록을 못 가져오면 "모름"으로 두고, 아래에서 직접 내려받아 본다
+    for (const f of data) dates.add(f.name.replace(/\.jpg$/, ''))
+    if (data.length < 1000) break
+  }
+  remote = { uid: u, dates, at: Date.now() }
+  return dates
+}
+
 export const getPhoto = async (date) => {
   const u = await uid()
   const key = `${u}/${date}`
   const cached = await idbGet(key)
   if (cached) return cached
+  const dates = await remoteDates(u)
+  if (dates && !dates.has(date)) return undefined // 서버에도 없는 날짜: 요청 없이 끝
   const { data, error } = await bucket().download(path(u, date))
   if (error || !data) return undefined
   await idbPut(key, data)
@@ -43,6 +61,7 @@ export const putPhoto = async (date, blob) => {
   await idbPut(`${u}/${date}`, blob)
   const { error } = await upload(u, date, blob)
   if (error) console.error('사진 업로드 실패', error)
+  else if (remote && remote.uid === u) remote.dates.add(date)
 }
 
 export const delPhoto = async (date) => {
@@ -50,6 +69,7 @@ export const delPhoto = async (date) => {
   await idbDel(`${u}/${date}`)
   const { error } = await bucket().remove([path(u, date)])
   if (error) console.error('사진 삭제 실패', error)
+  else if (remote && remote.uid === u) remote.dates.delete(date)
 }
 
 export const setPhoto = async (date, file) => {
@@ -66,10 +86,9 @@ export const setPhoto = async (date, file) => {
 // 백업용: 서버에 있는 내 사진 전부를 날짜 -> dataURL로
 export const allPhotos = async () => {
   const u = await uid()
-  const { data: files } = await bucket().list(u, { limit: 1000 })
+  const dates = (await remoteDates(u)) || []
   const out = {}
-  for (const f of files || []) {
-    const date = f.name.replace(/\.jpg$/, '')
+  for (const date of dates) {
     const b = await getPhoto(date)
     if (b) out[date] = await new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b) })
   }
@@ -86,5 +105,6 @@ export const migrateLocalPhotos = async () => {
     if (error) { console.error('예전 사진 올리기 실패', k, error); continue }
     await idbPut(`${u}/${k}`, b)
     await idbDel(k)
+    remote = null // 서버에 사진이 늘었으니 목록을 다시 가져오게 함
   }
 }

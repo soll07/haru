@@ -2,6 +2,7 @@ import { Fragment, useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase.js'
 import { useStore } from './store.js'
 import { useReminders, askNotif, notifState } from './notify.js'
+import { pushSupported, pushOn, enablePush, disablePush } from './push.js'
 import { allPhotos, putPhoto, migrateLocalPhotos } from './photos.js'
 import { ymd } from './util.js'
 import Puff from './Puff.jsx'
@@ -39,6 +40,7 @@ export default function App() {
     localStorage.setItem('haru:theme', t)
   }, [data.settings.dark, loading])
   const search = (v) => { setQuery(v); if (v && page !== 'cal' && page !== 'todo') go('todo') }
+  if (loading) return <div style={{ padding: 40 }}>불러오는 중…</div>
   return (
     <div className="shell">
       <aside className="side glass">
@@ -80,11 +82,17 @@ export default function App() {
 
 function Settings({ data, update, onClose }) {
   const [n, setN] = useState(notifState())
+  const [push, setPush] = useState(null) // null=확인 중, true/false
+  const [busy, setBusy] = useState(false)
+  useEffect(() => { if (pushSupported()) pushOn().then(setPush) }, [])
+  const togglePush = async () => { setBusy(true); try { if (push) { await disablePush(); setPush(false) } else { setPush(await enablePush()); setN(notifState()) } } finally { setBusy(false) } }
   return <Modal title="설정" onClose={onClose}>
     <label className="setrow"><span>🌙 저녁 모드</span><span className="sw"><input type="checkbox" checked={data.settings.dark} onChange={() => update((d) => { d.settings.dark = !d.settings.dark; return d })} /><i /></span></label>
     <button className='btn' onClick={() => supabase.auth.signOut()}>로그아웃</button>
     <div className="setrow"><span>🔔 알림 <small className="muted">(앱이 열려 있을 때)</small></span>
       {n === 'granted' ? <small>켜짐</small> : n === 'unsupported' ? <small>지원 안 함</small> : <button className="primary" onClick={async () => setN(await askNotif())}>켜기</button>}</div>
+    {pushSupported() && <div className="setrow"><span>📲 푸시 알림 <small className="muted">(앱이 닫혀 있어도)</small></span>
+      <button className={push ? 'soft' : 'primary'} disabled={busy || push === null} onClick={togglePush}>{push ? '끄기' : '켜기'}</button></div>}
   </Modal>
 }
 
@@ -105,7 +113,6 @@ function Backup({ data, setData, onClose }) {
       setMsg('복원했어요.')
     } catch { setMsg('하루 백업 파일이 아니에요.') }
   }
-  if (loading) return <div style={{ padding: 40 }}>불러오는 중…</div>
   return <Modal title="백업 · 복원" onClose={onClose}>
     <p className="muted">기록은 이 브라우저에만 저장돼요. 파일로 저장해 두면 기기를 옮기거나 브라우저를 지워도 되살릴 수 있어요. (사진 포함)</p>
     <div className="inrow"><button className="primary" onClick={out}>파일로 저장</button><button className="soft" onClick={() => ref.current.click()}>파일에서 복원</button><input ref={ref} type="file" accept=".json" hidden onChange={inn} /></div>

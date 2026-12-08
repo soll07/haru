@@ -15,6 +15,7 @@ export function useReminders(data) {
   useEffect(() => {
     const tick = () => {
       if (notifState() !== 'granted') return
+      if (localStorage.getItem('haru:push') === '1') return // 푸시를 켰으면 서버가 보내므로 중복 방지
       const now = hm(), today = ymd()
       const fired = JSON.parse(localStorage.getItem('haru:fired') || '{}')
       const fire = (k, t, b) => { if (!fired[k]) { fired[k] = 1; show(t, b) } }

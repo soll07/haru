@@ -1,0 +1,3 @@
+# 매 분 예약 실행이 로그인 없이 호출하므로 JWT 검사는 끄고, 함수 안에서 CRON_SECRET으로 직접 확인한다.
+[functions.send-reminders]
+verify_jwt = false

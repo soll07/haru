@@ -92,8 +92,8 @@ input[type=checkbox]:checked:not(.sw input)::after{content:"✓";color:#fff;font
 .greet{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.greet h2{font-size:22px;color:var(--ink)}.clock{font-weight:650;color:var(--primary)}
 .stats{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr 1fr;align-items:center;padding:14px 8px}
 .stats>*{padding:0 20px}.stats>*+*{border-left:1px solid var(--hair)}
-.ring{display:flex;align-items:center;gap:12px}.ring i{--p:0;width:42px;height:42px;border-radius:50%;background:conic-gradient(var(--sky-main) calc(var(--p)*360deg),var(--hair) 0);-webkit-mask:radial-gradient(circle 14px,transparent 98%,#000);mask:radial-gradient(circle 14px,transparent 98%,#000)}
-.ring b{font-size:12px;position:absolute}
+.ring{position:relative;display:flex;align-items:center;justify-content:center;width:58px;height:58px;flex:none}.ring i{--p:0;width:58px;height:58px;border-radius:50%;background:conic-gradient(var(--sky-main) calc(var(--p)*360deg),var(--hair) 0);-webkit-mask:radial-gradient(circle 20px,transparent 98%,#000);mask:radial-gradient(circle 20px,transparent 98%,#000)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:11.5px;white-space:nowrap}
 .stat{display:flex;flex-direction:column;align-items:center;gap:3px}.stat b{font-size:17px;color:var(--ink)}.stat small{font-size:12px}
 .stats .stat:first-of-type{align-items:flex-start}
 .cal-layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}.cal-layout>*,.two>*,.content>*{min-width:0}
@@ -192,7 +192,7 @@ input[type=checkbox]:checked:not(.sw input)::after{content:"✓";color:#fff;font
 /* 반응형 */
 @media (max-width:1180px){.cal-layout{grid-template-columns:minmax(0,1fr)}.panel{position:static}.stats{grid-template-columns:repeat(2,1fr);gap:12px 0}.stats>*+*{border:0}}
 @media (max-width:900px){
-  .shell{grid-template-columns:minmax(0,1fr);padding:12px 12px 96px;gap:0}
+  .shell{grid-template-columns:minmax(0,1fr);padding:calc(12px + env(safe-area-inset-top)) 12px calc(96px + env(safe-area-inset-bottom));gap:0}
   .stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stats>*{padding:0 10px}.stat{align-items:flex-start!important}
   .cal{padding:14px}.cal-head{flex-wrap:wrap;gap:8px}.catbar{border-radius:var(--r-md)}.toggles{flex-wrap:wrap}.seg{margin-left:0}
   .cgrid{gap:3px}
@@ -268,3 +268,5 @@ input[type=checkbox]:checked:not(.sw input)::after{content:"✓";color:#fff;font
 .lg-bar em{font-style:normal;text-align:right;color:var(--ink)}
 .lg-day{margin:14px 4px 6px;font-size:12.5px;font-weight:700;color:var(--mute)}
 .lg-out{font-weight:700;color:var(--ink)}.lg-in{font-weight:700;color:#2f9e6e}
+
+.panel-add .tm{width:104px;flex:none}

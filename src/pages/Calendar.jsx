@@ -87,6 +87,7 @@ export default function CalendarPage({ data, update, sel, setSel, query }) {
 
 function DayPanel({ data, update, date, setDate, routinesOn }) {
   const [title, setTitle] = useState('')
+  const [time, setTime] = useState('') // 시간 칸 (제목에 15:00처럼 써도 됨)
   const [cat, setCat] = useState('기타')
   const todos = data.todos.filter((t) => t.date === date).sort((a, b) => (a.time || '99').localeCompare(b.time || '99'))
   const routines = routinesOn ? data.routines.filter((r) => r.days.includes(dayOf(date))) : []
@@ -94,7 +95,7 @@ function DayPanel({ data, update, date, setDate, routinesOn }) {
   const add = (e) => {
     e.preventDefault(); const m = title.match(/(\d{1,2}):(\d{2})/)
     const t = title.replace(/\d{1,2}:\d{2}/, '').trim() || title.trim(); if (!t) return
-    update((d) => { d.todos.push({ id: uid(), title: t, date, time: m ? `${m[1].padStart(2, '0')}:${m[2]}` : '', cat, done: false }); return d }); setTitle('')
+    update((d) => { d.todos.push({ id: uid(), title: t, date, time: m ? `${m[1].padStart(2, '0')}:${m[2]}` : time, cat, done: false }); return d }); setTitle(''); setTime('')
   }
   return (
     <aside className="glass panel">
@@ -106,7 +107,7 @@ function DayPanel({ data, update, date, setDate, routinesOn }) {
         {!todos.length && !routines.length && <p className="muted empty-note">비어 있어요. 아래에서 추가해 보세요.</p>}
       </ul>
       <form className="panel-add" onSubmit={add}>
-        <div className="inrow"><input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="할 일 추가하기 (예: 15:00 병원)" /><button className="primary">+ 추가</button></div>
+        <div className="inrow"><input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="할 일 추가하기 (예: 15:00 병원)" /><input type="time" className="tm" value={time} onChange={(e) => setTime(e.target.value)} aria-label="시간" /><button className="primary">+ 추가</button></div>
         <div className="cats">분류{CATS.map((c) => <button type="button" key={c.k} className={cat === c.k ? 'on' : ''} onClick={() => setCat(c.k)}><Dot c={c.c} />{c.k}</button>)}</div>
       </form>
     </aside>

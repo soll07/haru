@@ -283,3 +283,6 @@ input[type=checkbox]:checked:not(.sw input)::after{content:"✓";color:#fff;font
 .add-row .primary{flex:none;padding:11px 20px}
 
 .btn.logout{margin-top:8px;padding:11px 14px;border-radius:var(--pill);background:var(--glass-hi);border:1px solid var(--stroke);color:var(--ink);font-weight:600;width:100%}
+
+.gearbtn{width:42px;height:42px;display:grid;place-items:center;border-radius:50%;background:#fffffff0;border:1px solid var(--stroke);box-shadow:var(--shadow);color:var(--ink)}
+[data-theme=dark] .gearbtn{background:#14284f}

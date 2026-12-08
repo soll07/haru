@@ -2,7 +2,7 @@ import { Fragment, useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase.js'
 import { useStore } from './store.js'
 import { useReminders, askNotif, notifState } from './notify.js'
-import { pushSupported, pushOn, enablePush, disablePush } from './push.js'
+import { pushSupported, pushReason, pushOn, enablePush, disablePush } from './push.js'
 import { allPhotos, putPhoto, migrateLocalPhotos } from './photos.js'
 import { ymd } from './util.js'
 import Puff from './Puff.jsx'
@@ -65,7 +65,7 @@ export default function App() {
         </div>
       </aside>
       <main className="content">
-        <div className="topbar">{syncEl}<button className="soft" onClick={() => setModal('settings')} aria-label="설정">⚙️</button></div>
+        <div className="topbar">{syncEl}<button className="gearbtn" onClick={() => setModal('settings')} aria-label="설정"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg></button></div>
         {page === 'cal' && <CalendarPage data={data} update={update} sel={sel} setSel={setSel} query={query} />}
         {page === 'todo' && <Todos data={data} update={update} query={query} />}
         {page === 'routine' && <Routine data={data} update={update} />}
@@ -77,7 +77,7 @@ export default function App() {
         {page === 'ledger' && <Ledger data={data} update={update} />}
         {page === 'stats' && <Stats data={data} update={update} />}
       </main>
-      {modal === 'sheet' && <Modal title="더보기" onClose={() => setModal(null)}><div className="sheet">{NAV.filter((n) => SHEET.includes(n[0])).map(([k, n, e]) => <button key={k} className={page === k ? 'on' : ''} onClick={() => go(k)}><span>{e}</span>{n}</button>)}</div></Modal>}
+      {modal === 'sheet' && <Modal title="더보기" onClose={() => setModal(null)}><div className="sheet">{NAV.filter((n) => SHEET.includes(n[0])).map(([k, n, e]) => <button key={k} className={page === k ? 'on' : ''} onClick={() => go(k)}><span>{e}</span>{n}</button>)}<button onClick={() => setModal('settings')}><span>⚙️</span>설정</button><button onClick={() => setModal('backup')}><span>💾</span>백업 · 복원</button></div></Modal>}
       {modal === 'settings' && <Settings data={data} update={update} onClose={() => setModal(null)} />}
       {modal === 'backup' && <Backup data={data} setData={setData} onClose={() => setModal(null)} />}
     </div>
@@ -94,8 +94,10 @@ function Settings({ data, update, onClose }) {
     <label className="setrow"><span>🌙 저녁 모드</span><span className="sw"><input type="checkbox" checked={data.settings.dark} onChange={() => update((d) => { d.settings.dark = !d.settings.dark; return d })} /><i /></span></label>
     {!pushSupported() && <div className="setrow"><span>🔔 알림 <small className="muted">(앱이 열려 있을 때)</small></span>
       {n === 'granted' ? <small>켜짐</small> : n === 'unsupported' ? <small>지원 안 함</small> : <button className="primary" onClick={async () => setN(await askNotif())}>켜기</button>}</div>}
-    {pushSupported() && <div className="setrow"><span>📲 푸시 알림 <small className="muted">(앱이 닫혀 있어도)</small></span>
-      <button className={push ? 'soft' : 'primary'} disabled={busy || push === null} onClick={togglePush}>{push ? '끄기' : '켜기'}</button></div>}
+    <div className="setrow"><span>📲 푸시 알림 <small className="muted">(앱이 닫혀 있어도)</small></span>
+      {pushSupported()
+        ? <button className={push ? 'soft' : 'primary'} disabled={busy || push === null} onClick={togglePush}>{push ? '끄기' : '켜기'}</button>
+        : <small className="muted">{pushReason() === 'key' ? '설정 필요 (배포 변수)' : '홈 화면에 추가한 앱에서 켤 수 있어요'}</small>}</div>
     <button className="btn logout" onClick={() => supabase.auth.signOut()}>로그아웃</button>
   </Modal>
 }

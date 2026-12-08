@@ -8,6 +8,9 @@ const toBytes = (s) => {
   return Uint8Array.from(raw, (c) => c.charCodeAt(0))
 }
 
+// 푸시를 못 쓰는 이유: 'key'(공개키 없음) | 'browser'(이 브라우저/모드는 푸시 불가, 아이폰은 홈 화면 앱에서만 가능) | null(가능)
+export const pushReason = () => (!KEY ? 'key' : 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window ? null : 'browser')
+
 export const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && !!KEY
 
 const getSub = async () => {

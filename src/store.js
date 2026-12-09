@@ -13,6 +13,7 @@ const normalize = (raw) => {
   const d = { ...base(), ...raw }
   d.todos = d.todos.map((t) => ({ cat: '기타', ...t }))
   d.routines = d.routines.map((r) => ({ group: d.groups[0].id, ...r }))
+  d.settings = { morning: '08:00', ...d.settings } // 아침 요약 시각 ('' 이면 끔)
   return d
 }
 

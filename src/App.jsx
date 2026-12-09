@@ -98,6 +98,9 @@ function Settings({ data, update, onClose }) {
       {pushSupported()
         ? <button className={push ? 'soft' : 'primary'} disabled={busy || push === null} onClick={togglePush}>{push ? '끄기' : '켜기'}</button>
         : <small className="muted">{pushReason() === 'key' ? '설정 필요 (배포 변수)' : '홈 화면에 추가한 앱에서 켤 수 있어요'}</small>}</div>
+    <div className="setrow"><span>☀️ 아침 요약 <small className="muted">(푸시)</small></span>
+      <span className="morning">{data.settings.morning && <input type="time" value={data.settings.morning} onChange={(e) => update((d) => { d.settings.morning = e.target.value || '08:00'; return d })} />}
+        <span className="sw"><input type="checkbox" checked={!!data.settings.morning} onChange={() => update((d) => { d.settings.morning = d.settings.morning ? '' : '08:00'; return d })} /><i /></span></span></div>
     <button className="btn logout" onClick={() => supabase.auth.signOut()}>로그아웃</button>
   </Modal>
 }

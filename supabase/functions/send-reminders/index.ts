@@ -38,6 +38,23 @@ Deno.serve(async (req) => {
     const items: { title: string; body: string }[] = []
     for (const t of d.todos ?? []) if (!t.done && t.date === today && t.time === hm) items.push({ title: '할 일', body: t.title })
     for (const r of d.routines ?? []) if (r.time === hm && (r.days ?? []).includes(dow) && !(r.log ?? {})[today]) items.push({ title: '루틴', body: r.title })
+
+    // 아침 요약: 설정한 시각(기본 08:00, ''이면 끔)에 한 번
+    const morning = d.settings?.morning ?? '08:00'
+    if (morning && morning === hm) {
+      const todos = d.todos ?? []
+      const todayLeft = todos.filter((t) => !t.done && t.date === today)
+      const overdue = todos.filter((t) => !t.done && typeof t.date === 'string' && t.date < today)
+      const routinesLeft = (d.routines ?? []).filter((r) => (r.days ?? []).includes(dow) && !(r.log ?? {})[today])
+      if (todayLeft.length || overdue.length || routinesLeft.length) {
+        const parts = [`오늘 할 일 ${todayLeft.length}개`]
+        if (overdue.length) parts.push(`밀린 일 ${overdue.length}개`)
+        const tail = []
+        if (routinesLeft.length) tail.push(`루틴 ${routinesLeft.length}개`)
+        const names = todayLeft.slice(0, 2).map((t) => t.title)
+        items.push({ title: `☀️ ${parts.join(' · ')}`, body: [...tail, ...names].join(' · ') || '오늘도 천천히 가요' })
+      }
+    }
     if (!items.length) continue
 
     for (const s of subs.filter((x) => x.user_id === row.user_id)) {

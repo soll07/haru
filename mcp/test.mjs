@@ -219,3 +219,113 @@ test('DB 오류는 코드와 메시지만 보여 주고 비밀 값은 가린다'
     assert.ok(t.includes('PGRST202') && !t.includes('db-secret') && t.length < 330);
   } finally { globalThis.fetch = real; }
 });
+
+// --- 위젯 읽기 API (/widget) ---
+import { widgetPayload } from './src/widget.js';
+const WTOKEN = 'w'.repeat(40);
+const wenv = { ...env, HARU_WIDGET_TOKEN: WTOKEN };
+const wcall = (qs = '', { token = WTOKEN, method = 'GET', headers = {}, e = wenv } = {}) =>
+  worker.fetch(new Request('https://h.example/widget' + qs, { method, headers: { ...(token ? { Authorization: 'Bearer ' + token } : {}), ...headers } }), e);
+
+test('widgetPayload: 오늘 할 일·밀린 일·루틴·월 개수, 불필요한 필드 제외', () => {
+  const data = {
+    todos: [
+      { id: 'a', title: '이력서', date: '2026-12-10', time: '15:30', done: false },
+      { id: 'b', title: '수영', date: '2026-12-10', time: '', done: false },
+      { id: 'c', title: '끝낸 일', date: '2026-12-10', done: true },
+      { id: 'd', title: '밀린', date: '2026-12-08', done: false },
+      { id: 'e', title: '내일', date: '2026-12-11', done: false },
+      { id: 'f', title: '다른 달', date: '2027-01-02', done: false },
+    ],
+    routines: [{ id: 'r1', title: '영양제', days: [4], log: {} }, { id: 'r2', title: '운동', days: [4], log: { '2026-12-10': true } }, { id: 'r3', title: '다른 요일', days: [1] }],
+    diary: { '2026-12-10': { memo: '비밀' } }, ledger: [{ memo: '비밀' }],
+  };
+  const out = widgetPayload(data, new Date('2026-12-10T03:00:00Z'));
+  assert.equal(out.date, '2026-12-10'); assert.equal(out.month, '2026-12');
+  assert.deepEqual(out.today.open, [{ title: '이력서', time: '15:30' }, { title: '수영', time: '' }]);
+  assert.equal(out.today.openCount, 2); assert.equal(out.today.doneCount, 1);
+  assert.equal(out.overdue, 1); assert.equal(out.routinesLeft, 1); assert.equal(out.routinesTotal, 2);
+  assert.deepEqual(out.days['2026-12-10'], { open: 2, done: 1 });
+  assert.deepEqual(out.days['2026-12-11'], { open: 1, done: 0 });
+  assert.equal('2027-01-02' in out.days, false);
+  const text = JSON.stringify(out);
+  assert.ok(!text.includes('비밀') && !text.includes('"id"'));
+  assert.equal(widgetPayload(data, new Date('2026-12-10T03:00:00Z'), '2027-01').days['2027-01-02'].open, 1);
+});
+test('widgetPayload: 오늘 할 일은 최대 5개, 제목은 60자로 자름', () => {
+  const todos = Array.from({ length: 8 }, (_, i) => ({ title: 'x'.repeat(100), date: '2026-12-10', time: `1${i}:00`, done: false }));
+  const out = widgetPayload({ todos }, new Date('2026-12-10T03:00:00Z'));
+  assert.equal(out.today.open.length, 5); assert.equal(out.today.openCount, 8); assert.equal(out.today.open[0].title.length, 60);
+});
+test('/widget: 전용 토큰만 허용 (MCP 토큰·무토큰·틀린 토큰·토큰 미설정은 401)', async () => {
+  const m = mockFetch({ todos: [], routines: [] });
+  try {
+    assert.equal((await wcall()).status, 200);
+    assert.equal((await wcall('', { token: TOKEN })).status, 401, 'MCP 토큰은 위젯에 못 씀');
+    assert.equal((await wcall('', { token: null })).status, 401);
+    assert.equal((await wcall('', { token: 'x'.repeat(40) })).status, 401);
+    assert.equal((await wcall('', { e: env, token: WTOKEN })).status, 401, 'HARU_WIDGET_TOKEN 미설정');
+    assert.equal((await wcall('', { e: { ...wenv, HARU_WIDGET_TOKEN: 'short' }, token: 'short' })).status, 401);
+  } finally { m.restore(); }
+});
+test('/mcp는 위젯 토큰을 받지 않는다', async () => {
+  assert.equal((await call(rpc('ping'), { token: WTOKEN, e: wenv })).status, 401);
+});
+test('/widget: GET만, Origin 거부, month 검사, DB 오류는 내부 정보 없이 502', async () => {
+  const m = mockFetch({ todos: [], routines: [] });
+  try {
+    assert.equal((await wcall('', { method: 'POST' })).status, 405);
+    assert.equal((await wcall('', { headers: { Origin: 'https://evil.example' } })).status, 403);
+    assert.equal((await wcall('?month=2026-13')).status, 400);
+    assert.equal((await wcall('?month=abc')).status, 400);
+    assert.equal((await wcall('?month=2027-01')).status, 200);
+    assert.equal(m.calls.length, 1, '거부된 요청은 DB를 부르지 않음');
+    assert.equal(m.calls[0].body.p_token, 'db-secret');
+  } finally { m.restore(); }
+  const real = globalThis.fetch;
+  globalThis.fetch = async () => new Response('secret db-secret', { status: 500 });
+  try {
+    const r = await wcall();
+    assert.equal(r.status, 502); assert.ok(!(await r.text()).includes('db-secret'));
+  } finally { globalThis.fetch = real; }
+});
+
+// --- 캘린더 구독 (/calendar.ics) ---
+import { buildIcs } from './src/ics.js';
+const CKEY = 'c'.repeat(40);
+const cenv = { ...env, HARU_CAL_TOKEN: CKEY };
+const ccall = (qs = '?key=' + CKEY, { method = 'GET', e = cenv } = {}) => worker.fetch(new Request('https://h.example/calendar.ics' + qs, { method }), e);
+test('buildIcs: 시간 있는/없는 할 일, 이스케이프, 범위 밖 제외, 비공개 필드 없음', () => {
+  const data = { todos: [
+    { id: 'a1', title: '병원, 검진; 접수', date: '2026-12-10', time: '23:45', done: false, cat: '건강' },
+    { id: 'b2', title: '종일 일', date: '2026-12-11', done: true },
+    { id: 'c3', title: '옛날', date: '2020-01-01' },
+    { id: 'd4', title: '잘못된 날짜', date: 'x' },
+  ], diary: { x: { memo: '비밀' } } };
+  const ics = buildIcs(data, new Date('2026-12-10T00:00:00Z'));
+  assert.ok(ics.startsWith('BEGIN:VCALENDAR\r\n') && ics.endsWith('END:VCALENDAR\r\n'));
+  assert.ok(ics.includes('DTSTART;TZID=Asia/Seoul:20261210T234500'));
+  assert.ok(ics.includes('DTEND;TZID=Asia/Seoul:20261211T001500'), '자정 넘김');
+  assert.ok(ics.includes('SUMMARY:병원\\, 검진\; 접수'));
+  assert.ok(ics.includes('DTSTART;VALUE=DATE:20261211') && ics.includes('DTEND;VALUE=DATE:20261212'));
+  assert.ok(ics.includes('SUMMARY:✓ 종일 일'));
+  assert.equal((ics.match(/BEGIN:VEVENT/g) || []).length, 2);
+  assert.ok(!ics.includes('비밀'));
+  for (const line of ics.split('\r\n')) assert.ok(new TextEncoder().encode(line).length <= 75);
+});
+test('/calendar.ics: key 필요, 위젯·MCP 토큰은 안 됨, GET만, 오류는 502', async () => {
+  const m = mockFetch({ todos: [{ id: 'a', title: '수영', date: '2026-12-10' }] });
+  try {
+    const ok = await ccall(); assert.equal(ok.status, 200);
+    assert.ok(ok.headers.get('Content-Type').startsWith('text/calendar'));
+    assert.ok((await ok.text()).includes('SUMMARY:수영'));
+    assert.equal((await ccall('')).status, 401);
+    assert.equal((await ccall('?key=' + 'x'.repeat(40))).status, 401);
+    assert.equal((await ccall('?key=' + TOKEN)).status, 401);
+    assert.equal((await ccall('', { e: env })).status, 401, 'HARU_CAL_TOKEN 미설정');
+    assert.equal((await ccall(undefined, { method: 'POST' })).status, 405);
+    assert.equal(m.calls.length, 1);
+  } finally { m.restore(); }
+  const real = globalThis.fetch; globalThis.fetch = async () => new Response('db-secret', { status: 500 });
+  try { const r = await ccall(); assert.equal(r.status, 502); assert.ok(!(await r.text()).includes('db-secret')); } finally { globalThis.fetch = real; }
+});

@@ -1,4 +1,6 @@
 import {verifyOAuthToken} from './jwt.js';
+import {widgetPayload,isMonth} from './widget.js';
+import {buildIcs} from './ics.js';
 // Stateless MCP endpoint. Reads/writes only todos (no deletes, no diary/ledger/photo access).
 export function summarize(data, now = new Date(), onDate) {
   const today = new Intl.DateTimeFormat('sv-SE', {timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
@@ -74,17 +76,17 @@ async function dbError(res,env) {
   } catch {}
   return out;
 }
-async function staticOk(header,env) {
-  if (!env.HARU_MCP_TOKEN || env.HARU_MCP_TOKEN.length<32) return false;
+async function tokenOk(header,secret) {
+  if (!secret || secret.length<32) return false;
   const enc=new TextEncoder();
   const a=new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(header)));
-  const b=new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode('Bearer '+env.HARU_MCP_TOKEN)));
+  const b=new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode('Bearer '+secret)));
   let diff=0; for(let i=0;i<a.length;i++) diff|=a[i]^b[i]; return diff===0;
 }
 // 허용: (1) 고정 Bearer 토큰(Claude Code용) 또는 (2) Supabase OAuth 토큰 — 단, 내 UID일 때만
 async function authorized(request,env) {
   const header=request.headers.get('Authorization')||'';
-  if (await staticOk(header,env)) return true;
+  if (await tokenOk(header,env.HARU_MCP_TOKEN)) return true;
   const m=/^Bearer (\S+)$/.exec(header);
   if (!m || !env.SUPABASE_URL || !env.HARU_OWNER_UID) return false;
   return !!await verifyOAuthToken(m[1],{issuer:env.SUPABASE_URL.replace(/\/+$/,'')+'/auth/v1',ownerUid:env.HARU_OWNER_UID});
@@ -96,6 +98,32 @@ const wellKnown = (request,env) => {
 export default {async fetch(request,env) {
   const path=new URL(request.url).pathname;
   if(request.method==='GET'&&(path==='/.well-known/oauth-protected-resource'||path==='/.well-known/oauth-protected-resource/mcp')&&env.SUPABASE_URL) return wellKnown(request,env);
+  if(path==='/calendar.ics') {
+    // 캘린더 구독용 읽기 전용 피드. 구독 앱은 헤더를 못 보내므로 주소의 ?key=(HARU_CAL_TOKEN)로 확인한다.
+    if(request.method!=='GET') return new Response(null,{status:405,headers:{...headers,Allow:'GET'}});
+    const key=new URL(request.url).searchParams.get('key')||'';
+    if(!await tokenOk('Bearer '+key,env.HARU_CAL_TOKEN)) return new Response('Unauthorized',{status:401,headers});
+    try {
+      const res=await fetch(env.SUPABASE_URL+'/rest/v1/rpc/haru_mcp_daily_data',{method:'POST',headers:{apikey:env.SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_token:env.HARU_DB_TOKEN})});
+      if(!res.ok) throw new Error('RPC failed');
+      const data=await res.json(); if(!data||typeof data!=='object') throw new Error('Missing data');
+      return new Response(buildIcs(data),{headers:{...headers,'Content-Type':'text/calendar; charset=utf-8','Cache-Control':'private, max-age=300','Referrer-Policy':'no-referrer'}});
+    } catch { return new Response('Unavailable',{status:502,headers}); }
+  }
+  if(path==='/widget') {
+    // 위젯 전용 읽기 API: GET만, 별도 토큰(HARU_WIDGET_TOKEN). MCP 토큰·OAuth 토큰은 받지 않는다.
+    if(request.headers.has('Origin')) return new Response('Origin not allowed',{status:403,headers});
+    if(!await tokenOk(request.headers.get('Authorization')||'',env.HARU_WIDGET_TOKEN)) return new Response('Unauthorized',{status:401,headers});
+    if(request.method!=='GET') return new Response(null,{status:405,headers:{...headers,Allow:'GET'}});
+    const ym=new URL(request.url).searchParams.get('month')||undefined;
+    if(ym!==undefined&&!isMonth(ym)) return new Response('Bad month',{status:400,headers});
+    try {
+      const res=await fetch(env.SUPABASE_URL+'/rest/v1/rpc/haru_mcp_daily_data',{method:'POST',headers:{apikey:env.SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_token:env.HARU_DB_TOKEN})});
+      if(!res.ok) throw new Error('RPC failed');
+      const data=await res.json(); if(!data||typeof data!=='object') throw new Error('Missing data');
+      return Response.json(widgetPayload(data,new Date(),ym),{headers});
+    } catch { return new Response('Unavailable',{status:502,headers}); }
+  }
   if(path!=='/mcp') return new Response('Not found',{status:404,headers});
   if(request.headers.has('Origin')) return new Response('Origin not allowed',{status:403,headers});
   if(!await authorized(request,env)) return new Response('Unauthorized',{status:401,headers:{...headers,'WWW-Authenticate':'Bearer resource_metadata="'+new URL(request.url).origin+'/.well-known/oauth-protected-resource"'}});

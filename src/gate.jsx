@@ -3,6 +3,7 @@ import { supabase } from './supabase.js'
 import Login from './login.jsx'
 import NewPassword from './newpassword.jsx'
 import App from './App.jsx'
+import Consent from './consent.jsx'
 
 export default function Gate() {
   const [session, setSession] = useState(undefined) // undefined: 확인 중
@@ -20,5 +21,6 @@ export default function Gate() {
   if (session === undefined) return null
   if (recovery) return <NewPassword onDone={() => setRecovery(false)} />
   if (!session) return <Login />
+  if (location.pathname === '/oauth/consent') return <Consent /> // 다른 앱의 연결 허용 화면
   return <App key={session.user.id} />
 }

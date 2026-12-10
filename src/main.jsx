@@ -9,5 +9,5 @@ document.documentElement.dataset.theme =
   localStorage.getItem('haru:theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
 
 createRoot(document.getElementById('root')).render(<Gate />)
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {})
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {})
 

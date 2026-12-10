@@ -208,3 +208,14 @@ test('get_daily_plan: 날짜 인자 검사', async () => {
     assert.equal((await callTool('get_daily_plan', { foo: 1 })).error?.code, -32602);
   } finally { m.restore(); }
 });
+
+test('DB 오류는 코드와 메시지만 보여 주고 비밀 값은 가린다', async () => {
+  const real = globalThis.fetch;
+  globalThis.fetch = async () => Response.json({ code: 'PGRST202', message: 'no function db-secret ' + 'x'.repeat(300) }, { status: 404 });
+  try {
+    const out = await callTool('add_todo', { title: 'a', date: '2026-12-10' });
+    const t = out.result.content[0].text;
+    assert.equal(out.result.isError, true);
+    assert.ok(t.includes('PGRST202') && !t.includes('db-secret') && t.length < 330);
+  } finally { globalThis.fetch = real; }
+});

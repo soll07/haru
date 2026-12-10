@@ -63,6 +63,17 @@ export function plan(name, a={}) {
 const headers = {'Cache-Control':'no-store'};
 const reply = (id,result) => Response.json({jsonrpc:'2.0',id,result},{headers});
 const error = (id,code,message) => Response.json({jsonrpc:'2.0',id,error:{code,message}},{headers});
+// DB 오류를 짧고 안전하게 요약한다: 코드와 메시지만, 비밀 값은 제거, 200자 제한. JSON이 아니면 코드만.
+async function dbError(res,env) {
+  let out='HTTP '+res.status;
+  try {
+    const j=JSON.parse(await res.text());
+    let m=[j.code,j.message].filter(x=>typeof x==='string').join(': ');
+    for (const secret of [env.HARU_DB_TOKEN,env.HARU_MCP_TOKEN,env.SUPABASE_ANON_KEY]) if (secret) m=m.split(secret).join('***');
+    if (m) out+=' '+m.slice(0,200);
+  } catch {}
+  return out;
+}
 async function staticOk(header,env) {
   if (!env.HARU_MCP_TOKEN || env.HARU_MCP_TOKEN.length<32) return false;
   const enc=new TextEncoder();
@@ -103,8 +114,8 @@ export default {async fetch(request,env) {
     // 서버 쪽 DB 함수는 별도의 비밀 토큰(HARU_DB_TOKEN)으로 보호된다. 사용자 로그인 토큰은 쓰지 않는다.
     const fn=p.read?'haru_mcp_daily_data':p.fn;
     const res=await fetch(env.SUPABASE_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:env.SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_token:env.HARU_DB_TOKEN,...(p.args||{})})});
-    if(!res.ok) throw new Error('RPC failed');
+    if(!res.ok) { const e=new Error('RPC failed'); e.detail=await dbError(res,env); throw e; }
     const data=await res.json(); if(!data || typeof data!=='object') throw new Error('Missing data');
     return reply(id,{content:[{type:'text',text:JSON.stringify(p.read?summarize(data,new Date(),p.date):data)}]});
-  } catch {return reply(id,{isError:true,content:[{type:'text',text:'Haru data unavailable. Check server configuration.'}]});}
+  } catch (e) {return reply(id,{isError:true,content:[{type:'text',text:'Haru data unavailable. Check server configuration.'+(e.detail?' ('+e.detail+')':'')}]});}
 }};

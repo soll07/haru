@@ -12,3 +12,5 @@ dist
 # 맥 시스템 파일
 .DS_Store
 .old
+
+.wrangler

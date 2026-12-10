@@ -103,12 +103,64 @@ begin
 end;
 $$;
 
+-- 할 일 수정: 제목·날짜·시간·분류·완료 여부 (허용된 키만, 값 검사 후 적용). 삭제는 없음
+create or replace function public.haru_mcp_update_todo(p_token text, p_id text, p_patch jsonb)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  uid uuid := haru_private.mcp_uid(p_token);
+  today text := to_char((now() at time zone 'Asia/Seoul')::date, 'YYYY-MM-DD');
+  patch jsonb := '{}'::jsonb; n int; v text;
+begin
+  if p_id is null or p_id = '' then raise exception 'Invalid id' using errcode='22023'; end if;
+  if p_patch is null or jsonb_typeof(p_patch) <> 'object' or p_patch = '{}'::jsonb then raise exception 'Invalid patch' using errcode='22023'; end if;
+  if exists (select 1 from jsonb_object_keys(p_patch) k where k not in ('title','date','time','cat','done')) then
+    raise exception 'Invalid field' using errcode='22023'; end if;
+  if p_patch ? 'title' then
+    if jsonb_typeof(p_patch->'title') <> 'string' then raise exception 'Invalid title' using errcode='22023'; end if;
+    v := btrim(p_patch->>'title');
+    if v = '' or char_length(v) > 200 then raise exception 'Invalid title' using errcode='22023'; end if;
+    patch := patch || jsonb_build_object('title', v);
+  end if;
+  if p_patch ? 'date' then
+    if jsonb_typeof(p_patch->'date') <> 'string' then raise exception 'Invalid date' using errcode='22023'; end if;
+    perform haru_private.mcp_date(p_patch->>'date');
+    patch := patch || jsonb_build_object('date', p_patch->>'date');
+  end if;
+  if p_patch ? 'time' then
+    if jsonb_typeof(p_patch->'time') <> 'string' then raise exception 'Invalid time' using errcode='22023'; end if;
+    v := p_patch->>'time';
+    if v <> '' and v !~ '^([01]\d|2[0-3]):[0-5]\d$' then raise exception 'Invalid time' using errcode='22023'; end if;
+    patch := patch || jsonb_build_object('time', v);
+  end if;
+  if p_patch ? 'cat' then
+    if jsonb_typeof(p_patch->'cat') <> 'string' or (p_patch->>'cat') not in ('건강','업무','친구','집안일','공과금','기타') then
+      raise exception 'Invalid cat' using errcode='22023'; end if;
+    patch := patch || jsonb_build_object('cat', p_patch->>'cat');
+  end if;
+  if p_patch ? 'done' then
+    if jsonb_typeof(p_patch->'done') <> 'boolean' then raise exception 'Invalid done' using errcode='22023'; end if;
+    patch := patch || jsonb_build_object('done', (p_patch->>'done')::boolean,
+      'doneDate', case when (p_patch->>'done')::boolean then to_jsonb(today) else 'null'::jsonb end);
+  end if;
+  perform 1 from public.user_data where user_id = uid for update;
+  select count(*) into n from public.user_data u, jsonb_array_elements(coalesce(u.data->'todos','[]'::jsonb)) e
+    where u.user_id = uid and (e->>'id') = p_id;
+  update public.user_data u set updated_at = now(), data = jsonb_set(u.data, '{todos}',
+    coalesce((select jsonb_agg(case when (x.e->>'id') = p_id then x.e || patch else x.e end order by x.ord)
+      from jsonb_array_elements(coalesce(u.data->'todos','[]'::jsonb)) with ordinality as x(e, ord)), '[]'::jsonb))
+  where u.user_id = uid;
+  return jsonb_build_object('updated', n);
+end;
+$$;
+
 revoke all on function public.haru_mcp_add_todo(text,text,text,text,text) from public, authenticated;
 revoke all on function public.haru_mcp_reschedule(text,text[],text) from public, authenticated;
 revoke all on function public.haru_mcp_move_overdue(text,text,text) from public, authenticated;
 revoke all on function public.haru_mcp_complete(text,text) from public, authenticated;
+revoke all on function public.haru_mcp_update_todo(text,text,jsonb) from public, authenticated;
 grant execute on function public.haru_mcp_add_todo(text,text,text,text,text) to anon;
 grant execute on function public.haru_mcp_reschedule(text,text[],text) to anon;
 grant execute on function public.haru_mcp_move_overdue(text,text,text) to anon;
 grant execute on function public.haru_mcp_complete(text,text) to anon;
+grant execute on function public.haru_mcp_update_todo(text,text,jsonb) to anon;
 commit;

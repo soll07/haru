@@ -117,7 +117,7 @@ input[type=checkbox]:checked:not(.sw input)::after{content:"✓";color:#fff;font
 .panel-head{display:flex;justify-content:space-between;align-items:center;text-align:center}.panel-head div{display:flex;flex-direction:column;gap:2px}.panel-head b{font-size:16px;color:var(--ink)}
 .plist{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px;min-height:120px;max-height:46dvh;overflow:auto}
 .plist li{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:10px 12px;border-radius:var(--r-sm);background:var(--glass-hi);border:1px solid var(--stroke)}
-.plist label{display:flex;align-items:center;gap:10px;flex:1;min-width:0}.plist label span{display:flex;align-items:center;color:var(--ink);font-weight:600}
+.plist label,.plist .lbl{display:flex;align-items:center;gap:10px;flex:1;min-width:0}.plist label span,.plist .lbl span{display:flex;align-items:center;color:var(--ink);font-weight:600}
 .plist li.done span{text-decoration:line-through;color:var(--mute)}
 .panel-add{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--hair);padding-top:12px}
 .cats{display:flex;flex-wrap:wrap;align-items:center;gap:2px;font-size:12px;color:var(--mute)}
@@ -288,3 +288,15 @@ input[type=checkbox]:checked:not(.sw input)::after{content:"✓";color:#fff;font
 [data-theme=dark] .gearbtn{background:#14284f}
 
 .morning{display:flex;align-items:center;gap:10px}.morning input[type=time]{border:1px solid var(--stroke);border-radius:10px;padding:6px 8px;background:#fffffff0;color:var(--ink);font:inherit}[data-theme=dark] .morning input[type=time]{background:#14284f}
+
+.edit-hit{cursor:pointer}.edit-hit:hover{text-decoration:underline;text-decoration-color:var(--sky-main)}.todo-modal{width:min(460px,100%);padding:26px;border-radius:32px;gap:16px}.todo-modal .modal-head b{font-size:26px;letter-spacing:-.5px}
+.todo-edit{display:flex;flex-direction:column;gap:12px}
+.todo-edit>input,.todo-edit>select{width:100%;padding:15px 18px;border-radius:20px;font-size:16px;background:#fff;border:1px solid var(--stroke)}
+.todo-edit>input:focus,.todo-edit>select:focus{border-color:#7fb4dd;box-shadow:0 0 0 4px #7fb4dd44}
+.todo-edit .when{display:flex;gap:10px;flex-wrap:wrap}.todo-edit .when input{padding:13px 20px;border-radius:999px;background:#fff;font-size:16px;border:1px solid var(--stroke)}
+.todo-actions{display:flex;justify-content:space-between;align-items:center;margin-top:8px}.todo-actions span{display:flex;gap:10px}
+.todo-actions button{padding:13px 24px;border-radius:999px;font-weight:700}
+.soft.danger{background:#fde8f0;color:#8f2a4e;border:1px solid #f6cbdc}
+[data-theme=dark] .todo-edit>input,[data-theme=dark] .todo-edit>select,[data-theme=dark] .todo-edit .when input{background:#14284f}[data-theme=dark] .soft.danger{background:#3a2037;color:#f5b6cf;border-color:#5a3050}
+
+.editable{cursor:pointer;transition:background .15s,box-shadow .15s}.editable:hover{box-shadow:0 0 0 2px #7fb4dd55}.editable input[type=checkbox],.editable .x{cursor:pointer}

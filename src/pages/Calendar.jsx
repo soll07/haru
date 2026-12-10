@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { CATS, catColor, completions } from '../data.js'
 import { ymd, uid, DAYS, dayOf, addDays, addMonths, weekStart, label, greeting, diffDays, hm } from '../util.js'
 import { Dot } from '../ui.jsx'
+import TodoEdit from '../TodoEdit.jsx'
 
 export function toggleTodo(update, id) { update((d) => { const t = d.todos.find((v) => v.id === id); t.done = !t.done; t.doneDate = t.done ? ymd() : null; return d }) }
 export function toggleRoutine(update, id, date) { update((d) => { const r = d.routines.find((v) => v.id === id); r.log[date] ? delete r.log[date] : (r.log[date] = true); return d }) }
@@ -86,6 +87,7 @@ export default function CalendarPage({ data, update, sel, setSel, query }) {
 }
 
 function DayPanel({ data, update, date, setDate, routinesOn }) {
+  const [editing, setEditing] = useState(null) // 수정 중인 할 일 id
   const [title, setTitle] = useState('')
   const [time, setTime] = useState('') // 시간 칸 (제목에 15:00처럼 써도 됨)
   const [cat, setCat] = useState('기타')
@@ -102,8 +104,8 @@ function DayPanel({ data, update, date, setDate, routinesOn }) {
       <div className="panel-head"><button className="round" onClick={() => setDate(addDays(date, -1))}>‹</button><div><b>{date === ymd() ? '오늘 할 일' : '할 일'}</b><small className="muted">{label(date)} · {done}/{todos.length + routines.length} 완료</small></div><button className="round" onClick={() => setDate(addDays(date, 1))}>›</button></div>
       <ul className="plist">
         {routines.map((r) => <li key={r.id} className={r.log[date] ? 'done' : ''}><label><input type="checkbox" checked={!!r.log[date]} onChange={() => toggleRoutine(update, r.id, date)} /><span>🔁 {r.title}</span></label>{r.time && <small>{r.time}</small>}</li>)}
-        {todos.map((t) => <li key={t.id} className={t.done ? 'done' : ''}><label><input type="checkbox" checked={t.done} onChange={() => toggleTodo(update, t.id)} /><span><Dot c={catColor(t.cat)} />{t.title}</span></label>{t.time && <small>{t.time}</small>}
-          <button className="x" onClick={() => update((d) => { d.todos = d.todos.filter((v) => v.id !== t.id); return d })}>✕</button></li>)}
+        {todos.map((t) => <li key={t.id} className={`editable ${t.done ? 'done' : ''}`} title="눌러서 수정" onClick={() => setEditing(t.id)}><div className="lbl"><input type="checkbox" checked={t.done} onClick={(e) => e.stopPropagation()} onChange={() => toggleTodo(update, t.id)} aria-label="완료" /><span><Dot c={catColor(t.cat)} />{t.title}</span></div>{t.time && <small>{t.time}</small>}
+          <button className="x" aria-label="삭제" onClick={(e) => { e.stopPropagation(); update((d) => { d.todos = d.todos.filter((v) => v.id !== t.id); return d }) }}>✕</button></li>)}
         {!todos.length && !routines.length && <p className="muted empty-note">비어 있어요. 아래에서 추가해 보세요.</p>}
       </ul>
       <form className="panel-add" onSubmit={add}>
@@ -114,6 +116,7 @@ function DayPanel({ data, update, date, setDate, routinesOn }) {
         </div>
         <div className="cats">분류{CATS.map((c) => <button type="button" key={c.k} className={cat === c.k ? 'on' : ''} onClick={() => setCat(c.k)}><Dot c={c.c} />{c.k}</button>)}</div>
       </form>
+      {editing && data.todos.find((t) => t.id === editing) && <TodoEdit todo={data.todos.find((t) => t.id === editing)} update={update} onClose={() => setEditing(null)} />}
     </aside>
   )
 }

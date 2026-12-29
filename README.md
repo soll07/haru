@@ -5,7 +5,15 @@ React + Vite + Supabase. 마스코트는 직접 그린 캐릭터 **퐁이**(`src
 
 - 이메일·비밀번호로 로그인하고, 데이터는 Supabase(Postgres)에 **계정별로 저장**돼 기기 간에 동기화된다.
 - 일기 사진은 Supabase Storage(비공개 버킷)에 저장되고 기기 안(IndexedDB)에 캐시된다.
-- GitHub에 `git push`하면 Cloudflare가 자동으로 빌드·배포한다.
+- Claude·ChatGPT 같은 AI 앱에서 MCP 서버를 통해 할 일을 조회·추가·수정할 수 있다 ([mcp/README.md](mcp/README.md)).
+- main에 합치면 Cloudflare가 앱을 자동으로 빌드·배포한다.
+
+## 구조
+
+```
+브라우저(PWA) ──────────────► Supabase (Auth · Postgres+RLS · Storage)
+AI 앱 ──OAuth──► MCP Worker ──RPC(할 일·루틴만)──► Supabase
+```
 
 ## 실행
 
@@ -61,6 +69,8 @@ src/
 public/            manifest, 서비스워커, 아이콘
 supabase/          push_subs.sql, Edge Function send-reminders (매 분 호출)
 tests/e2e.mjs      클릭 테스트
+mcp/               AI 앱 연동용 MCP 서버 (별도 Cloudflare Worker)
+.github/workflows/ 자동 테스트 (GitHub Actions)
 wrangler.jsonc     Cloudflare 배포 설정
 ```
 
@@ -69,6 +79,9 @@ wrangler.jsonc     Cloudflare 배포 설정
 - 테이블 `public.user_data(user_id uuid pk, data jsonb, updated_at)`에 사용자당 한 줄로 저장한다.
 - RLS(행 수준 보안)로 `auth.uid() = user_id`인 **내 행만** 읽고 쓴다.
 - 사진은 비공개 버킷 `photos`의 `사용자id/날짜.jpg`에 두고, 경로의 첫 폴더가 내 id일 때만 접근을 허용한다.
+- AI 앱의 OAuth 토큰(`client_id`가 있는 토큰)은 제한(restrictive) 정책으로 테이블과 Storage 직접 접근을 막는다 ([SQL](supabase/block_oauth_clients.sql)).
+- MCP 서버는 내 계정의 토큰만 받고, 할 일과 루틴만 다루며 삭제 도구가 없다.
+- 새 가입은 현재 닫아 두었다.
 
 ## 배포
 
@@ -82,6 +95,12 @@ Cloudflare 설정: Build command `npm run build`, Deploy command `npx wrangler d
 **push 전에 `localhost`에서 화면이 뜨는지 확인한다.** 빌드는 `import` 누락 같은 실행 시 오류를 잡지 못한다.
 
 ## 테스트
+
+인증·MCP·병합 로직 테스트는 PR과 main push마다 GitHub Actions에서 자동 실행된다.
+
+```bash
+node --test mcp/test.mjs tests/merge.test.mjs
+```
 
 `tests/e2e.mjs`는 `puppeteer-core` + 설치된 크롬으로 클릭 흐름을 확인한다.
 

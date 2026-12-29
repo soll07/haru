@@ -13,13 +13,15 @@ export default function Login(){
     async function submit(e) {
         e.preventDefault()
         setErr('')
+        setInfo('')
         setBusy(true)
-        const {error} = 
+        const {data, error} = 
         mode === 'in'
             ? await supabase.auth.signInWithPassword({email, password: pwd})
             : await supabase.auth.signUp({email, password: pwd})
         setBusy(false)
-        if (error) setErr(error.message)
+        if (error) return setErr(error.message)
+        if (mode === 'up' && !data.session) setInfo('가입 완료! 확인 메일을 확인해 주세요.')
     }
 
     async function forgot() {

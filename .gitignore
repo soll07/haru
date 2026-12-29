@@ -14,3 +14,6 @@ dist
 .old
 
 .wrangler
+
+# Supabase CLI 로컬 상태
+supabase/.temp/

@@ -11,7 +11,7 @@ Run setup.sql first, then setup_write.sql in the Supabase SQL editor (no placeho
 
 ## OAuth (Supabase OAuth 2.1 server)
 The Worker accepts either the static Bearer token (Claude Code) or a Supabase-issued ES256 access token. OAuth tokens are verified against the project JWKS (iss, aud=authenticated, exp, client_id present) and must belong to the owner: `sub` must equal the `HARU_OWNER_UID` secret. With `HARU_OWNER_UID` unset, OAuth tokens are always rejected. Discovery: `/.well-known/oauth-protected-resource` and the 401 `WWW-Authenticate: Bearer resource_metadata=...` header.
-Setup: Supabase Auth > OAuth Server (enable, Authorization Path `/oauth/consent`, dynamic registration), asymmetric JWT signing key current, then `npx wrangler secret put HARU_OWNER_UID` and `npx wrangler deploy`. The consent page lives in the app (`src/consent.jsx`).
+Setup: Supabase Auth > OAuth Server (enable, Authorization Path `/oauth/consent`, dynamic registration), asymmetric JWT signing key current, then `npx wrangler secret put HARU_OWNER_UID` and `npx wrangler deploy`. The consent page lives in the app (`src/consent.jsx`). Turn dynamic registration on only while connecting a new client, then off again. Also run `supabase/block_oauth_clients.sql` so OAuth tokens cannot reach tables or Storage directly.
 
 ## Widget API (`GET /widget`)
 Read-only JSON for a home-screen widget (e.g. Scriptable): today's open todos (title/time only, max 5), counts for today/overdue/routines, and per-day open/done counts for a month (`?month=YYYY-MM`, default current KST month). It uses its own secret `HARU_WIDGET_TOKEN` (>= 32 chars, `Authorization: Bearer`), which is not accepted by `/mcp`, and the MCP token is not accepted here. No ids, diary, ledger or photos. Set with `npx wrangler secret put HARU_WIDGET_TOKEN`.
@@ -20,6 +20,6 @@ Read-only JSON for a home-screen widget (e.g. Scriptable): today's open todos (t
 Read-only iCalendar feed of todos (title/date/time/category; done items prefixed with a check mark), from 60 days back to 400 days ahead. Subscription apps cannot send headers, so the secret `HARU_CAL_TOKEN` (>= 32 chars) goes in the URL; rotate it with `wrangler secret put HARU_CAL_TOKEN` if the URL leaks. Not accepted by `/mcp` or `/widget`.
 
 ## Tests
-Run `node --test mcp/test.mjs` from repository root. Live RPC, deployment and ChatGPT connection are not tested.
+Run `node --test mcp/test.mjs` from repository root (also runs in GitHub Actions). These tests do not call the live database. Reading through the deployed server (`get_daily_plan`) was checked by hand on 2026-12-29; the write tools and the ChatGPT connection were not re-checked then.
 ## Rollback
 Delete the separate Worker and revoke/drop public.haru_mcp_daily_data(text), public.haru_mcp_add_todo, haru_mcp_reschedule, haru_mcp_move_overdue, haru_mcp_complete, then drop haru_private.mcp_config. Existing app is unchanged.
